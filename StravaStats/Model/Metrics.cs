@@ -1,23 +1,21 @@
-﻿using ProtoBuf;
+﻿
+using System.ComponentModel.DataAnnotations;
 
-namespace StravaStats.BusinessObjects;
+namespace StravaStats.Model;
 
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
 public class Metrics
 {
-    [ProtoMember(1)]
+    [Key]
+    public long MetricsId { get; set; }
+
     public MetricSummary HeartRate { get; set; } = new();
 
-    [ProtoMember(2)]
     public MetricSummary Speed { get; set; } = new();
 
-    [ProtoMember(3)]
     public MetricSummary Grade { get; set; } = new();
 
-    [ProtoMember(4)]
     public MetricSummary Wattage { get; set; } = new();
 
-    [ProtoMember(5)]
     public MetricSummary Acceleration { get; set; } = new();
 
     public Metrics AddDataPoint(TrackingPoint trackingPoint)

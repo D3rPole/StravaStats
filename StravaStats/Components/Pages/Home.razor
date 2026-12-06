@@ -1,15 +1,16 @@
 ﻿@page "/"
 @using BusinessObjects
 @using Enums
-@using Nextended.Core.Contracts
 @using NetTopologySuite.Features
+@using NetTopologySuite.IO
+@using Nextended.Core.Contracts
 @using Nextended.Core.Types
 @using OpenLayers.Blazor
 @using Services
-@using NetTopologySuite.IO
+@using StravaStats.BusinessObjects.Regions;
 @using StravaStats.Components.Pages.Tabs
 @using StravaStats.Helper;
-@using StravaStats.BusinessObjects.Regions;
+@using StravaStats.Model
 @inject AccountService accountService
 @inject RegionService citiesService
 @inject IConfiguration configuration
@@ -551,8 +552,8 @@
         var edges = targetGraph.Edges.Values
                     .Select(e =>
                     {
-                        var start = new[] { targetGraph.Nodes[e.EdgeKey.StartNodeKey].Coordinate.Longitude, targetGraph.Nodes[e.EdgeKey.StartNodeKey].Coordinate.Latitude };
-                        var end = new[] { targetGraph.Nodes[e.EdgeKey.EndNodeKey].Coordinate.Longitude, targetGraph.Nodes[e.EdgeKey.EndNodeKey].Coordinate.Latitude };
+                        var start = new[] { targetGraph.Nodes[e.EdgeKey.StartNodeKey].Longitude, targetGraph.Nodes[e.EdgeKey.StartNodeKey].Latitude };
+                        var end = new[] { targetGraph.Nodes[e.EdgeKey.EndNodeKey].Longitude, targetGraph.Nodes[e.EdgeKey.EndNodeKey].Latitude };
 
                         BusinessObjects.Color color = new();
                         if (e.ActivityIds.Any(id => SelectedActivities.Any(a => a.ActivityHeader.Id == id)))

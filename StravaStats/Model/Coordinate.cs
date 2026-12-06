@@ -1,14 +1,9 @@
-﻿using ProtoBuf;
+﻿namespace StravaStats.Model;
 
-namespace StravaStats.BusinessObjects;
-
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
 public struct Coordinate : IEquatable<Coordinate>
 {
-    [ProtoMember(1)]
     public double Latitude { get; set; }
 
-    [ProtoMember(2)]
     public double Longitude { get; set; }
 
     public Coordinate() { }
@@ -95,16 +90,10 @@ public struct Coordinate : IEquatable<Coordinate>
     }
 }
 
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
-public class Node
+public class CoordinateConverter : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Coordinate, string>
 {
-    [ProtoMember(1)]
-    public Coordinate Coordinate { get; set; }
-
-    public Node() { }
-
-    public Node(double latitude, double longitude)
-    {
-        Coordinate = new(latitude, longitude);
-    }
+    public CoordinateConverter() : base(
+        v => v.ToString(),
+        v => Coordinate.FromString(v))
+    { }
 }

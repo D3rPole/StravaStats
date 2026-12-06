@@ -1,4 +1,5 @@
 ﻿using StravaStats.Enums;
+using StravaStats.Model;
 using System.Text.Json.Serialization;
 
 namespace StravaStats.BusinessObjects

@@ -1,52 +1,18 @@
 ﻿using Microsoft.Data.Sqlite;
-using StravaStats.BusinessObjects;
+using StravaStats.Model;
 using System.Diagnostics;
 using System.Text.Json;
-using Activity = StravaStats.BusinessObjects.Activity;
+using Activity = StravaStats.Model.Activity;
 
 namespace StravaStats.Services
 {
     public class ActivityService
     {
-        private SqliteConnectionStringBuilder? connectionStringBuilder;
         private readonly ILogger<ActivityService> logger;
-        private readonly string citiesFilePath;
 
         public ActivityService(ILogger<ActivityService> logger, IConfiguration configuration)
         {
-            citiesFilePath = configuration.GetValue<string>("CacheFile") ?? "";
-            if (string.IsNullOrWhiteSpace(citiesFilePath))
-                throw new Exception("CacheFile is not configured!!");
-
             this.logger = logger;
-        }
-
-        public async Task InitializeAsync()
-        {
-            connectionStringBuilder = new SqliteConnectionStringBuilder
-            {
-                DataSource = citiesFilePath,
-                Mode = SqliteOpenMode.ReadWriteCreate
-            };
-
-            using var conn = new SqliteConnection(connectionStringBuilder.ToString());
-            conn.Open();
-
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = @"
-            CREATE TABLE IF NOT EXISTS store (
-                account TEXT NOT NULL,
-                key     TEXT NOT NULL,
-                value   BLOB NOT NULL,
-                PRIMARY KEY (account, key)
-            ) WITHOUT ROWID;";
-            cmd.ExecuteNonQuery();
-
-            connectionStringBuilder = new SqliteConnectionStringBuilder
-            {
-                DataSource = citiesFilePath,
-                Mode = SqliteOpenMode.ReadWrite // create isnt needed at this point
-            };
         }
 
         public async Task<List<Activity>> GetActivities(string activitiesPath, string accountName)
@@ -118,26 +84,7 @@ namespace StravaStats.Services
         {
             try
             {
-                using var conn = new SqliteConnection(connectionStringBuilder.ToString());
-                conn.Open();
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT key, value FROM store where account = $a;";
-                var pAccount = cmd.Parameters.Add("$a", SqliteType.Text);
-                pAccount.Value = account;
-                using var reader = await cmd.ExecuteReaderAsync();
-                List<Activity> activities = [];
-                while (reader.Read())
-                {
-                    if (reader.IsDBNull(0) || reader.IsDBNull(1))
-                        continue;
-
-                    string key = reader.GetString(0);
-                    Stream value = reader.GetStream(1);
-                    Activity? activity = ProtoBuf.Serializer.Deserialize<Activity>(value);
-                    if (activity is not null)
-                        activities.Add(activity);
-                }
-                return activities;
+                return [];
             }
             catch (Exception ex)
             {
@@ -146,36 +93,12 @@ namespace StravaStats.Services
             }
         }
 
-        private async Task SaveActivities(string account, List<BusinessObjects.Activity> activities)
+        private async Task SaveActivities(string account, List<Activity> activities)
         {
             SqliteTransaction? tx = null;
             try
             {
-                using var conn = new SqliteConnection(connectionStringBuilder.ToString());
-                conn.Open();
-                tx = conn.BeginTransaction();
-                using var cmd = conn.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = "INSERT OR REPLACE INTO store (account, key, value) VALUES ($a, $k, $v)";
-
-                var pAccount = cmd.Parameters.Add("$a", SqliteType.Text);
-                var pKey = cmd.Parameters.Add("$k", SqliteType.Text);
-                var pVal = cmd.Parameters.Add("$v", SqliteType.Blob);
-                cmd.Prepare();
-
-                pAccount.Value = account;
-                using var stream = new MemoryStream();
-                foreach (var activity in activities)
-                {
-                    stream.SetLength(0);
-                    ProtoBuf.Serializer.Serialize(stream, activity);
-
-                    pKey.Value = activity.ActivityId;
-                    pVal.Value = stream.ToArray();
-                    cmd.ExecuteNonQuery();
-                }
-
-                tx.Commit();
+                
             }
             catch (Exception ex)
             {

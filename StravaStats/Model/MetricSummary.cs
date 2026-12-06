@@ -1,37 +1,33 @@
-﻿using ProtoBuf;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
-namespace StravaStats.BusinessObjects;
+namespace StravaStats.Model;
 
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
 public class MetricSummary
 {
-    [JsonIgnore]
+    [Key]
+    public long MetricSummaryId { get; set; }
+
+    [JsonIgnore, NotMapped]
     public double MaxValue => maxValue == double.MinValue ? 0 : maxValue;
 
-    [JsonIgnore]
+    [JsonIgnore, NotMapped]
     public double MinValue => minValue == double.MaxValue ? 0 : minValue;
 
-    [JsonIgnore]
+    [JsonIgnore, NotMapped]
     public double Average => count == 0 ? 0 : Total / count;
 
-    [JsonInclude, ProtoMember(1)]
     private double maxValue = double.MinValue;
 
-    [JsonInclude, ProtoMember(2)]
     public Coordinate MaxPosition { get; set; }
 
-    [JsonInclude, ProtoMember(3)]
     private double minValue = double.MaxValue;
 
-    [JsonInclude, ProtoMember(4)]
     public Coordinate MinPosition { get; set; }
 
-    [JsonInclude, ProtoMember(5)]
     public double Total { get; set; }
 
-    [JsonInclude, ProtoMember(6)]
     private int count { get; set; }
 
     public void AddValue(double? value, Coordinate position)

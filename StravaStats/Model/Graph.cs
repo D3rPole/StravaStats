@@ -1,62 +1,44 @@
-﻿using NetTopologySuite.Index.KdTree;
-using PolylinerNet;
-using ProtoBuf;
-using RtfPipe.Tokens;
-using StravaStats.BusinessObjects.Regions;
+﻿using PolylinerNet;
 using StravaStats.Helper;
 using StravaStats.Services;
-using System.Diagnostics;
-using System.Text.Json.Serialization;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace StravaStats.BusinessObjects
+namespace StravaStats.Model
 {
-    [ProtoContract(ImplicitFields = ImplicitFields.None)]
-    public class Graph
+    public class Graph : IPostLoad, IBeforeSave
     {
+        [Key]
+        public long GraphId { get; set; }
+
+        [NotMapped]
         public Dictionary<EdgeKey, Edge> Edges { get; set; } = [];
 
+        [NotMapped]
         public Dictionary<Coordinate, List<Coordinate>> AdjacencyList { get; set; } = [];
 
-        public Dictionary<Coordinate, Node> Nodes { get; set; } = [];
+        [NotMapped]
+        public Dictionary<Coordinate, Coordinate> Nodes { get; set; } = [];
 
-        //public QuadTree QuadTree { get; set; }
-
-
-        [ProtoMember(1)]
         public Metrics AllMetrics { get; set; } = new();
 
-        [ProtoMember(2)]
         public Metrics UphillMetrics { get; set; } = new();
 
-        [ProtoMember(3)]
         public Metrics DownhillMetrics { get; set; } = new();
 
-        [ProtoMember(4)]
         public MetricSummary Distance { get; set; } = new();
 
-        [ProtoMember(5)]
         public MetricSummary ActiveTime { get; set; } = new();
 
-        [ProtoMember(6)]
         public MetricSummary TotalTime { get; set; } = new();
 
-        [ProtoMember(7)]
         public List<Edge> EdgesToSerialize { get; set; } = [];
 
-        [ProtoMember(8)]
         public List<string> CitiesPassed { get; set; } = [];
 
-        [ProtoMember(9)]
         public List<string> RegionsPassed { get; set; } = [];
 
-        [ProtoBeforeSerialization]
-        private void OnBeforeSerialize()
-        {
-            EdgesToSerialize = new List<Edge>(Edges.Values);
-        }
-
-        [ProtoAfterDeserialization]
-        private void OnAfterDeserialize()
+        public void OnLoaded()
         {
             Edges = new Dictionary<EdgeKey, Edge>(EdgesToSerialize.Count);
             foreach (var edge in EdgesToSerialize)
@@ -69,10 +51,15 @@ namespace StravaStats.BusinessObjects
             RebuildGraphIndexes();
         }
 
+        public void OnSaving()
+        {
+            EdgesToSerialize = new List<Edge>(Edges.Values);
+        }
+
         public void RebuildGraphIndexes()
         {
             AdjacencyList = new Dictionary<Coordinate, List<Coordinate>>();
-            Nodes = new Dictionary<Coordinate, Node>();
+            Nodes = new Dictionary<Coordinate, Coordinate>();
 
             foreach (var edge in Edges.Values)
             {
@@ -80,8 +67,8 @@ namespace StravaStats.BusinessObjects
                 var endKey = edge.EdgeKey.EndNodeKey;
 
                 // Ensure nodes exist
-                if (!Nodes.ContainsKey(startKey)) Nodes[startKey] = new Node(startKey.Latitude, startKey.Longitude);
-                if (!Nodes.ContainsKey(endKey)) Nodes[endKey] = new Node(endKey.Latitude, endKey.Longitude);
+                if (!Nodes.ContainsKey(startKey)) Nodes[startKey] = new Coordinate(startKey.Latitude, startKey.Longitude);
+                if (!Nodes.ContainsKey(endKey)) Nodes[endKey] = new Coordinate(endKey.Latitude, endKey.Longitude);
 
                 // Rebuild AdjacencyList
                 if (!AdjacencyList.TryGetValue(startKey, out var startList))
@@ -139,7 +126,7 @@ namespace StravaStats.BusinessObjects
 
             foreach (var node in valhallaResponse.NodeCoords)
             {
-                AddNode(new Node(node.Latitude, node.Longitude));
+                AddNode(new Coordinate(node.Latitude, node.Longitude));
             }
 
             foreach (var edge in valhallaResponse.Edges)
@@ -229,16 +216,11 @@ namespace StravaStats.BusinessObjects
                 Nodes.Remove(edge.EdgeKey.EndNodeKey);
         }
 
-        public void AddNode(Node node)
+        public void AddNode(Coordinate node)
         {
-            if (Nodes.ContainsKey(node.Coordinate))
+            if (Nodes.ContainsKey(node))
                 return;
-            Nodes.Add(node.Coordinate, node);
-        }
-
-        public Edge? AddEdge(Node startNode, Node endNode)
-        {
-            return AddEdge(startNode.Coordinate, endNode.Coordinate);
+            Nodes.Add(node, node);
         }
 
         public Edge? AddEdge(Coordinate startNodeKey, Coordinate endNodeKey)
@@ -267,9 +249,9 @@ namespace StravaStats.BusinessObjects
             return edge;
         }
 
-        public Edge? GetEdge(Node nodeA, Node nodeB)
+        public Edge? GetEdge(Coordinate nodeA, Coordinate nodeB)
         {
-            EdgeKey edgeKey = new(nodeA.Coordinate, nodeB.Coordinate);
+            EdgeKey edgeKey = new(nodeA, nodeB);
             return GetEdge(edgeKey);
         }
 
@@ -286,11 +268,11 @@ namespace StravaStats.BusinessObjects
             return GetClosestEdge(lat, lon, Nodes);
         }
 
-        public Edge? GetClosestEdge(double lat, double lon, Dictionary<Coordinate, Node> nodes)
+        public Edge? GetClosestEdge(double lat, double lon, Dictionary<Coordinate, Coordinate> nodes)
         {
 
             return Edges
-                .OrderBy(e => e.Value.DistanceToPoint(new Node(lat, lon), nodes))
+                .OrderBy(e => e.Value.DistanceToPoint(new Coordinate(lat, lon), nodes))
                 .FirstOrDefault().Value;
         }
 

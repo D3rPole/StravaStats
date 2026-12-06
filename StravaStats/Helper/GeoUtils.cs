@@ -1,4 +1,4 @@
-﻿using StravaStats.BusinessObjects;
+﻿using StravaStats.Model;
 using System;
 
 namespace StravaStats.Helper;
@@ -7,20 +7,20 @@ public class GeoUtils
 {
     private const double EarthRadius = 6371000.0;
 
-    public static double CalculateEdgeLength(Edge edge, Dictionary<Coordinate, Node> nodes)
+    public static double CalculateEdgeLength(Edge edge, Dictionary<Coordinate, Coordinate> nodes)
     {
         var startNode = nodes[edge.EdgeKey.StartNodeKey];
         var endNode = nodes[edge.EdgeKey.EndNodeKey];
         return CalculateDistance(startNode, endNode);
     }
 
-    public static double CalculateDistance(Node startNode, Node endNode)
+    public static double CalculateDistance(Coordinate startNode, Coordinate endNode)
     {
-        double lat1 = startNode.Coordinate.Latitude;
-        double lon1 = startNode.Coordinate.Longitude;
+        double lat1 = startNode.Latitude;
+        double lon1 = startNode.Longitude;
 
-        double lat2 = endNode.Coordinate.Latitude;
-        double lon2 = endNode.Coordinate.Longitude;
+        double lat2 = endNode.Latitude;
+        double lon2 = endNode.Longitude;
 
         double dLat = ToRadians(lat2 - lat1);
         double dLon = ToRadians(lon2 - lon1);
@@ -33,13 +33,13 @@ public class GeoUtils
         return EarthRadius * c;
     }
 
-    public static Node Interpolate(Node startNode, Node endNode, double fraction)
+    public static Coordinate Interpolate(Coordinate startNode, Coordinate endNode, double fraction)
     {
-        double lat1 = startNode.Coordinate.Latitude;
-        double lon1 = startNode.Coordinate.Longitude;
+        double lat1 = startNode.Latitude;
+        double lon1 = startNode.Longitude;
 
-        double lat2 = endNode.Coordinate.Latitude;
-        double lon2 = endNode.Coordinate.Longitude;
+        double lat2 = endNode.Latitude;
+        double lon2 = endNode.Longitude;
 
         fraction = Math.Clamp(fraction, 0.0, 1.0);
 
@@ -55,7 +55,7 @@ public class GeoUtils
         if (lon > 180) lon -= 360;
         if (lon < -180) lon += 360;
 
-        return new Node(lat, lon);
+        return new Coordinate(lat, lon);
     }
 
     private static double ToRadians(double angle)

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MudBlazor.Extensions;
 using StravaStats.Components;
 using StravaStats.Services;
@@ -15,12 +16,12 @@ builder.Services.AddSingleton<ActivityService>();
 builder.Services.AddSingleton<AccountService>();
 builder.Services.AddSingleton<StravaService>();
 builder.Services.AddSingleton<RegionService>();
+builder.Services.AddDbContext<DatabaseContext>();
 
 builder.Services.AddHostedService(provider => provider.GetRequiredService<AccountService>());
 
 var app = builder.Build();
 
-await app.Services.GetRequiredService<ActivityService>().InitializeAsync();
 await app.Services.GetRequiredService<RegionService>().InitializeAsync();
 
 // Configure the HTTP request pipeline.

@@ -1,15 +1,12 @@
-﻿using ProtoBuf;
-using StravaStats.Helper;
+﻿using StravaStats.Helper;
+using System.ComponentModel.DataAnnotations;
 
-namespace StravaStats.BusinessObjects;
+namespace StravaStats.Model;
 
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
 public struct EdgeKey : IEquatable<EdgeKey>
 {
-    [ProtoMember(1)]
     public Coordinate StartNodeKey { get; set; }
 
-    [ProtoMember(2)]
     public Coordinate EndNodeKey { get; set; }
 
     public EdgeKey() { }
@@ -38,7 +35,7 @@ public struct EdgeKey : IEquatable<EdgeKey>
 
     public double GetDirection()
     {
-        return StartNodeKey.GetDirection(new Coordinate(1,0));
+        return StartNodeKey.GetDirection(new Coordinate(1, 0));
     }
 
     public static bool operator ==(EdgeKey left, EdgeKey right) => left.Equals(right);
@@ -63,22 +60,25 @@ public struct EdgeKey : IEquatable<EdgeKey>
     }
 }
 
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
+public class EdgeKeyConverter : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<EdgeKey, string>
+{
+    public EdgeKeyConverter() : base(
+        v => v.ToString(),
+        v => EdgeKey.FromString(v))
+    { }
+}
+
 public class Edge
 {
-    [ProtoMember(1)]
+    [Key]
     public EdgeKey EdgeKey { get; set; }
 
-    [ProtoMember(2)]
     public HashSet<long> ActivityIds { get; set; } = new();
 
-    [ProtoMember(3)]
     public Metrics AllMetrics { get; set; } = new();
 
-    [ProtoMember(4)]
     public Metrics UphillMetrics { get; set; } = new();
 
-    [ProtoMember(5)]
     public Metrics DownhillMetrics { get; set; } = new();
 
     public void AddDataPoint(TrackingPoint trackingPoint)
@@ -102,16 +102,16 @@ public class Edge
         DownhillMetrics.AddMetrics(edge.DownhillMetrics);
     }
 
-    public double DistanceToPoint(Node node, Dictionary<Coordinate, Node> nodes)
+    public double DistanceToPoint(Coordinate node, Dictionary<Coordinate, Coordinate> nodes)
     {
         var startNode = nodes[EdgeKey.StartNodeKey];
         var endNode = nodes[EdgeKey.EndNodeKey];
-        double x = node.Coordinate.Longitude;
-        double y = node.Coordinate.Latitude;
-        double x1 = startNode.Coordinate.Longitude;
-        double y1 = startNode.Coordinate.Latitude;
-        double x2 = endNode.Coordinate.Longitude;
-        double y2 = endNode.Coordinate.Latitude;
+        double x = node.Longitude;
+        double y = node.Latitude;
+        double x1 = startNode.Longitude;
+        double y1 = startNode.Latitude;
+        double x2 = endNode.Longitude;
+        double y2 = endNode.Latitude;
 
         double dx = x2 - x1;
         double dy = y2 - y1;
@@ -128,7 +128,7 @@ public class Edge
         double closestLon = x1 + t * dx;
         double closestLat = y1 + t * dy;
 
-        Node closestPointOnSegment = new Node(closestLat, closestLon);
+        Coordinate closestPointOnSegment = new Coordinate(closestLat, closestLon);
 
         return GeoUtils.CalculateDistance(node, closestPointOnSegment);
     }
@@ -139,6 +139,6 @@ public class Edge
             graph.Nodes[EdgeKey.StartNodeKey],
             graph.Nodes[EdgeKey.EndNodeKey],
             0.5);
-        return new(center.Coordinate.Longitude, center.Coordinate.Latitude);
+        return new(center.Longitude, center.Latitude);
     }
 }

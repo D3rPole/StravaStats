@@ -1,29 +1,27 @@
-﻿using ProtoBuf;
+﻿using StravaStats.BusinessObjects;
+using StravaStats.Services;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace StravaStats.BusinessObjects;
+namespace StravaStats.Model;
 
-[ProtoContract(ImplicitFields = ImplicitFields.None)]
 public class Activity
 {
-    [ProtoMember(1)]
+    [Key]
     public long ActivityId { get; set; }
 
-    [ProtoMember(2)]
     public ActivityHeader ActivityHeader { get; set; }
 
-    [ProtoMember(3)]
     public List<TrackingPoint> TrackingPoints { get; set; } = [];
 
-    [ProtoMember(4)]
     public Graph Graph { get; set; }
 
-    [JsonIgnore]
+    [JsonIgnore, NotMapped]
     public ValhallaTraceAttributesResponse ValhallaTraceResponse { get; set; }
 
-    [JsonIgnore]
+    [JsonIgnore, NotMapped]
     ILogger<Activity> logger = AppData.GetService<ILogger<Activity>>();
 
     public Activity() { }
