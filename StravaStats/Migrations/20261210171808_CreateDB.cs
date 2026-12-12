@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace StravaStats.Migrations;
 
 /// <inheritdoc />
-public partial class _20261206142422_CreateDB : Migration
+public partial class _20261210171808_CreateDB : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -26,9 +26,9 @@ public partial class _20261206142422_CreateDB : Migration
                 WorkoutType = table.Column<int>(type: "INTEGER", nullable: true),
                 StartDate = table.Column<DateTime>(type: "TEXT", nullable: true),
                 StartLocalDate = table.Column<DateTime>(type: "TEXT", nullable: true),
-                TimeZone = table.Column<string>(type: "TEXT", nullable: false),
-                LocationCity = table.Column<string>(type: "TEXT", nullable: false),
-                LocationCountry = table.Column<string>(type: "TEXT", nullable: false),
+                TimeZone = table.Column<string>(type: "TEXT", nullable: true),
+                LocationCity = table.Column<string>(type: "TEXT", nullable: true),
+                LocationCountry = table.Column<string>(type: "TEXT", nullable: true),
                 AverageSpeed = table.Column<double>(type: "REAL", nullable: true),
                 MaxSpeed = table.Column<double>(type: "REAL", nullable: true),
                 AverageWatt = table.Column<double>(type: "REAL", nullable: true),
@@ -166,6 +166,8 @@ public partial class _20261206142422_CreateDB : Migration
                 ActivityId = table.Column<long>(type: "INTEGER", nullable: false)
                     .Annotation("Sqlite:Autoincrement", true),
                 ActivityHeaderId = table.Column<long>(type: "INTEGER", nullable: false),
+                TrackingPoints = table.Column<byte[]>(type: "BLOB", nullable: false),
+                Account = table.Column<string>(type: "TEXT", nullable: false),
                 GraphId = table.Column<long>(type: "INTEGER", nullable: false)
             },
             constraints: table =>
@@ -222,35 +224,6 @@ public partial class _20261206142422_CreateDB : Migration
                     principalTable: "Metrics",
                     principalColumn: "MetricsId",
                     onDelete: ReferentialAction.Cascade);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "TrackingPoint",
-            columns: table => new
-            {
-                TrackingPointId = table.Column<long>(type: "INTEGER", nullable: false)
-                    .Annotation("Sqlite:Autoincrement", true),
-                Time = table.Column<int>(type: "INTEGER", nullable: false),
-                HeartRate = table.Column<double>(type: "REAL", nullable: true),
-                VelocitySmooth = table.Column<double>(type: "REAL", nullable: false),
-                Grade = table.Column<double>(type: "REAL", nullable: true),
-                Watt = table.Column<double>(type: "REAL", nullable: true),
-                Acceleration = table.Column<double>(type: "REAL", nullable: true),
-                Moving = table.Column<bool>(type: "INTEGER", nullable: true),
-                Altitude = table.Column<double>(type: "REAL", nullable: true),
-                Latitude = table.Column<double>(type: "REAL", nullable: false),
-                Longitude = table.Column<double>(type: "REAL", nullable: false),
-                Distance = table.Column<double>(type: "REAL", nullable: false),
-                ActivityId = table.Column<long>(type: "INTEGER", nullable: true)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_TrackingPoint", x => x.TrackingPointId);
-                table.ForeignKey(
-                    name: "FK_TrackingPoint_Activities_ActivityId",
-                    column: x => x.ActivityId,
-                    principalTable: "Activities",
-                    principalColumn: "ActivityId");
             });
 
         migrationBuilder.CreateIndex(
@@ -337,24 +310,16 @@ public partial class _20261206142422_CreateDB : Migration
             name: "IX_Metrics_WattageMetricSummaryId",
             table: "Metrics",
             column: "WattageMetricSummaryId");
-
-        migrationBuilder.CreateIndex(
-            name: "IX_TrackingPoint_ActivityId",
-            table: "TrackingPoint",
-            column: "ActivityId");
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropTable(
-            name: "Edge");
-
-        migrationBuilder.DropTable(
-            name: "TrackingPoint");
-
-        migrationBuilder.DropTable(
             name: "Activities");
+
+        migrationBuilder.DropTable(
+            name: "Edge");
 
         migrationBuilder.DropTable(
             name: "ActivityHeader");

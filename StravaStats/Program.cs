@@ -16,7 +16,7 @@ builder.Services.AddSingleton<ActivityService>();
 builder.Services.AddSingleton<AccountService>();
 builder.Services.AddSingleton<StravaService>();
 builder.Services.AddSingleton<RegionService>();
-builder.Services.AddDbContext<DatabaseContext>();
+builder.Services.AddDbContextFactory<DatabaseContext>();
 
 builder.Services.AddHostedService(provider => provider.GetRequiredService<AccountService>());
 

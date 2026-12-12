@@ -7,6 +7,7 @@ namespace StravaStats.Services;
 public class DatabaseContext : DbContext
 {
     private readonly string sqliteFilePath;
+    private static readonly PostLoadInterceptor PostLoad = new();
     public DatabaseContext(DbContextOptions<DatabaseContext> options, ILogger<DatabaseContext> logger, IConfiguration configuration) : base(options)
     {
         sqliteFilePath = configuration["DatabaseFile"];
@@ -15,7 +16,8 @@ public class DatabaseContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         optionsBuilder.UseSqlite($"Data Source={sqliteFilePath}");
-        optionsBuilder.AddInterceptors(new PostLoadInterceptor());
+        optionsBuilder.AddInterceptors(PostLoad);
+        optionsBuilder.EnableSensitiveDataLogging();
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -23,6 +25,8 @@ public class DatabaseContext : DbContext
         base.ConfigureConventions(configurationBuilder);
         configurationBuilder.Properties<EdgeKey>().HaveConversion<EdgeKeyConverter>();
         configurationBuilder.Properties<Coordinate>().HaveConversion<CoordinateConverter>();
+        configurationBuilder.Properties<List<TrackingPoint>>()
+            .HaveConversion<TrackingPointListConverter, TrackingPointListComparer>();
     }
     public DbSet<StravaStats.Model.Activity> Activities { get; set; }
 }

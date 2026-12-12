@@ -11,8 +11,8 @@ using StravaStats.Services;
 namespace StravaStats.Migrations;
 
 [DbContext(typeof(DatabaseContext))]
-[Migration("20261206142422_CreateDB")]
-partial class _20261206142422_CreateDB
+[Migration("20261210201442_UpdateDB_1")]
+partial class _20261210201442_UpdateDB_1
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,11 +26,19 @@ partial class _20261206142422_CreateDB
                     .ValueGeneratedOnAdd()
                     .HasColumnType("INTEGER");
 
-                b.Property<long>("ActivityHeaderId")
+                b.Property<string>("Account")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("ActivityHeaderId")
                     .HasColumnType("INTEGER");
 
-                b.Property<long>("GraphId")
+                b.Property<long?>("GraphId")
                     .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("TrackingPoints")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
 
                 b.HasKey("ActivityId");
 
@@ -73,12 +81,10 @@ partial class _20261206142422_CreateDB
                     .HasJsonPropertyName("kilojoules");
 
                 b.Property<string>("LocationCity")
-                    .IsRequired()
                     .HasColumnType("TEXT")
                     .HasJsonPropertyName("location_city");
 
                 b.Property<string>("LocationCountry")
-                    .IsRequired()
                     .HasColumnType("TEXT")
                     .HasJsonPropertyName("location_country");
 
@@ -113,7 +119,6 @@ partial class _20261206142422_CreateDB
                     .HasJsonPropertyName("start_local_date");
 
                 b.Property<string>("TimeZone")
-                    .IsRequired()
                     .HasColumnType("TEXT")
                     .HasJsonPropertyName("timezone");
 
@@ -272,68 +277,15 @@ partial class _20261206142422_CreateDB
                 b.ToTable("Metrics");
             });
 
-        modelBuilder.Entity("StravaStats.Model.TrackingPoint", b =>
-            {
-                b.Property<long>("TrackingPointId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
-
-                b.Property<double?>("Acceleration")
-                    .HasColumnType("REAL");
-
-                b.Property<long?>("ActivityId")
-                    .HasColumnType("INTEGER");
-
-                b.Property<double?>("Altitude")
-                    .HasColumnType("REAL");
-
-                b.Property<double>("Distance")
-                    .HasColumnType("REAL");
-
-                b.Property<double?>("Grade")
-                    .HasColumnType("REAL");
-
-                b.Property<double?>("HeartRate")
-                    .HasColumnType("REAL");
-
-                b.Property<double>("Latitude")
-                    .HasColumnType("REAL");
-
-                b.Property<double>("Longitude")
-                    .HasColumnType("REAL");
-
-                b.Property<bool?>("Moving")
-                    .HasColumnType("INTEGER");
-
-                b.Property<int>("Time")
-                    .HasColumnType("INTEGER");
-
-                b.Property<double>("VelocitySmooth")
-                    .HasColumnType("REAL");
-
-                b.Property<double?>("Watt")
-                    .HasColumnType("REAL");
-
-                b.HasKey("TrackingPointId");
-
-                b.HasIndex("ActivityId");
-
-                b.ToTable("TrackingPoint");
-            });
-
         modelBuilder.Entity("StravaStats.Model.Activity", b =>
             {
                 b.HasOne("StravaStats.Model.ActivityHeader", "ActivityHeader")
                     .WithMany()
-                    .HasForeignKey("ActivityHeaderId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .HasForeignKey("ActivityHeaderId");
 
                 b.HasOne("StravaStats.Model.Graph", "Graph")
                     .WithMany()
-                    .HasForeignKey("GraphId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .HasForeignKey("GraphId");
 
                 b.Navigation("ActivityHeader");
 
@@ -463,18 +415,6 @@ partial class _20261206142422_CreateDB
                 b.Navigation("Speed");
 
                 b.Navigation("Wattage");
-            });
-
-        modelBuilder.Entity("StravaStats.Model.TrackingPoint", b =>
-            {
-                b.HasOne("StravaStats.Model.Activity", null)
-                    .WithMany("TrackingPoints")
-                    .HasForeignKey("ActivityId");
-            });
-
-        modelBuilder.Entity("StravaStats.Model.Activity", b =>
-            {
-                b.Navigation("TrackingPoints");
             });
 
         modelBuilder.Entity("StravaStats.Model.Graph", b =>

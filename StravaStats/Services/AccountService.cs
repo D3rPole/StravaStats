@@ -42,6 +42,8 @@ namespace StravaStats.Services
                 tasks.Add(task);
             }
             await Task.WhenAll(tasks);
+
+            activityService.SaveActivities(Accounts.SelectMany(a => a.Activities).ToList());
         }
     }
 }

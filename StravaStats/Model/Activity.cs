@@ -12,11 +12,13 @@ public class Activity
     [Key]
     public long ActivityId { get; set; }
 
-    public ActivityHeader ActivityHeader { get; set; }
+    public ActivityHeader? ActivityHeader { get; set; }
 
     public List<TrackingPoint> TrackingPoints { get; set; } = [];
 
-    public Graph Graph { get; set; }
+    public string Account { get; set; }
+
+    public Graph? Graph { get; set; }
 
     [JsonIgnore, NotMapped]
     public ValhallaTraceAttributesResponse ValhallaTraceResponse { get; set; }

@@ -15,7 +15,7 @@ partial class DatabaseContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206142422_CreateDB";
+    public override string LastMigrationId => "20261210201442_UpdateDB_1";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,11 +28,19 @@ partial class DatabaseContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("INTEGER");
 
-                b.Property<long>("ActivityHeaderId")
+                b.Property<string>("Account")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("ActivityHeaderId")
                     .HasColumnType("INTEGER");
 
-                b.Property<long>("GraphId")
+                b.Property<long?>("GraphId")
                     .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("TrackingPoints")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
 
                 b.HasKey("ActivityId");
 
@@ -75,12 +83,10 @@ partial class DatabaseContextModelSnapshot : ModelSnapshot
                     .HasJsonPropertyName("kilojoules");
 
                 b.Property<string>("LocationCity")
-                    .IsRequired()
                     .HasColumnType("TEXT")
                     .HasJsonPropertyName("location_city");
 
                 b.Property<string>("LocationCountry")
-                    .IsRequired()
                     .HasColumnType("TEXT")
                     .HasJsonPropertyName("location_country");
 
@@ -115,7 +121,6 @@ partial class DatabaseContextModelSnapshot : ModelSnapshot
                     .HasJsonPropertyName("start_local_date");
 
                 b.Property<string>("TimeZone")
-                    .IsRequired()
                     .HasColumnType("TEXT")
                     .HasJsonPropertyName("timezone");
 
@@ -274,68 +279,15 @@ partial class DatabaseContextModelSnapshot : ModelSnapshot
                 b.ToTable("Metrics");
             });
 
-        modelBuilder.Entity("StravaStats.Model.TrackingPoint", b =>
-            {
-                b.Property<long>("TrackingPointId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
-
-                b.Property<double?>("Acceleration")
-                    .HasColumnType("REAL");
-
-                b.Property<long?>("ActivityId")
-                    .HasColumnType("INTEGER");
-
-                b.Property<double?>("Altitude")
-                    .HasColumnType("REAL");
-
-                b.Property<double>("Distance")
-                    .HasColumnType("REAL");
-
-                b.Property<double?>("Grade")
-                    .HasColumnType("REAL");
-
-                b.Property<double?>("HeartRate")
-                    .HasColumnType("REAL");
-
-                b.Property<double>("Latitude")
-                    .HasColumnType("REAL");
-
-                b.Property<double>("Longitude")
-                    .HasColumnType("REAL");
-
-                b.Property<bool?>("Moving")
-                    .HasColumnType("INTEGER");
-
-                b.Property<int>("Time")
-                    .HasColumnType("INTEGER");
-
-                b.Property<double>("VelocitySmooth")
-                    .HasColumnType("REAL");
-
-                b.Property<double?>("Watt")
-                    .HasColumnType("REAL");
-
-                b.HasKey("TrackingPointId");
-
-                b.HasIndex("ActivityId");
-
-                b.ToTable("TrackingPoint");
-            });
-
         modelBuilder.Entity("StravaStats.Model.Activity", b =>
             {
                 b.HasOne("StravaStats.Model.ActivityHeader", "ActivityHeader")
                     .WithMany()
-                    .HasForeignKey("ActivityHeaderId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .HasForeignKey("ActivityHeaderId");
 
                 b.HasOne("StravaStats.Model.Graph", "Graph")
                     .WithMany()
-                    .HasForeignKey("GraphId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .HasForeignKey("GraphId");
 
                 b.Navigation("ActivityHeader");
 
@@ -465,18 +417,6 @@ partial class DatabaseContextModelSnapshot : ModelSnapshot
                 b.Navigation("Speed");
 
                 b.Navigation("Wattage");
-            });
-
-        modelBuilder.Entity("StravaStats.Model.TrackingPoint", b =>
-            {
-                b.HasOne("StravaStats.Model.Activity", null)
-                    .WithMany("TrackingPoints")
-                    .HasForeignKey("ActivityId");
-            });
-
-        modelBuilder.Entity("StravaStats.Model.Activity", b =>
-            {
-                b.Navigation("TrackingPoints");
             });
 
         modelBuilder.Entity("StravaStats.Model.Graph", b =>

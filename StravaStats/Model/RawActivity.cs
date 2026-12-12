@@ -67,13 +67,13 @@ namespace StravaStats.Model
         public DateTime? StartLocalDate { get; set; }
 
         [JsonPropertyName("timezone")]
-        public string TimeZone { get; set; }
+        public string? TimeZone { get; set; }
 
         [JsonPropertyName("location_city")]
-        public string LocationCity { get; set; }
+        public string? LocationCity { get; set; }
 
         [JsonPropertyName("location_country")]
-        public string LocationCountry { get; set; }
+        public string? LocationCountry { get; set; }
 
         [JsonPropertyName("average_speed")]
         public double? AverageSpeed { get; set; }

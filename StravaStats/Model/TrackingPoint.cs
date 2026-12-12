@@ -6,8 +6,6 @@ namespace StravaStats.Model;
 
 public class TrackingPoint
 {
-    [Key]
-    public long TrackingPointId { get; set; }
     public int Time { get; set; }
     
     public double? HeartRate { get; set; }
@@ -33,10 +31,8 @@ public class TrackingPoint
     [JsonInclude]
     private Coordinate? coordinate { get; set; }
 
-    [NotMapped]
     public double SpeedKmh => VelocitySmooth * 3.6;
 
-    [NotMapped]
     public Coordinate Coordinate
     {
         get
@@ -48,4 +44,100 @@ public class TrackingPoint
             return coordinate.Value;
         }
     }
+
+    public byte[] ToBinary()
+    {
+        using MemoryStream ms = new();
+        using BinaryWriter writer = new(ms);
+        writer.Write(Time);
+        writer.Write(HeartRate ?? -1);
+        writer.Write(VelocitySmooth);
+        writer.Write(Grade ?? -1);
+        writer.Write(Watt ?? -1);
+        writer.Write(Acceleration ?? -1);
+        writer.Write(Moving ?? false);
+        writer.Write(Altitude ?? -1);
+        writer.Write(Latitude);
+        writer.Write(Longitude);
+        writer.Write(Distance);
+        return ms.ToArray();
+    }
+
+    public static TrackingPoint FromBinary(byte[] data)
+    {
+        using MemoryStream ms = new(data);
+        using BinaryReader reader = new(ms);
+        TrackingPoint point = new()
+        {
+            Time = reader.ReadInt32(),
+            HeartRate = reader.ReadDouble(),
+            VelocitySmooth = reader.ReadDouble(),
+            Grade = reader.ReadDouble(),
+            Watt = reader.ReadDouble(),
+            Acceleration = reader.ReadDouble(),
+            Moving = reader.ReadBoolean(),
+            Altitude = reader.ReadDouble(),
+            Latitude = reader.ReadDouble(),
+            Longitude = reader.ReadDouble(),
+            Distance = reader.ReadDouble()
+        };
+        if (point.HeartRate == -1)
+            point.HeartRate = null;
+        if (point.Grade == -1)
+            point.Grade = null;
+        if (point.Watt == -1)
+            point.Watt = null;
+        if (point.Acceleration == -1)
+            point.Acceleration = null;
+        if (point.Altitude == -1)
+            point.Altitude = null;
+        return point;
+    }
+}
+
+public class TrackingPointListConverter
+    : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<List<TrackingPoint>, byte[]>
+{
+    public TrackingPointListConverter() : base(
+        v => ToBytes(v),
+        v => FromBytes(v))
+    { }
+
+    private static byte[] ToBytes(List<TrackingPoint> points)
+    {
+        using MemoryStream ms = new();
+        using BinaryWriter writer = new(ms);
+        writer.Write(points.Count);
+        foreach (var p in points)
+        {
+            var bytes = p.ToBinary();
+            writer.Write(bytes.Length);
+            writer.Write(bytes);
+        }
+        writer.Flush();
+        return ms.ToArray();
+    }
+
+    private static List<TrackingPoint> FromBytes(byte[] data)
+    {
+        using MemoryStream ms = new(data);
+        using BinaryReader reader = new(ms);
+        int count = reader.ReadInt32();
+        var list = new List<TrackingPoint>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int len = reader.ReadInt32();
+            list.Add(TrackingPoint.FromBinary(reader.ReadBytes(len)));
+        }
+        return list;
+    }
+}
+
+public class TrackingPointListComparer : Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<TrackingPoint>>
+{
+    public TrackingPointListComparer() : base(
+        (a, b) => ReferenceEquals(a, b) || (a != null && b != null && a.Count == b.Count),
+        v => v.Count,
+        v => v.ToList())
+    { }
 }
